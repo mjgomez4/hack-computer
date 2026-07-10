@@ -1,0 +1,90 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/5/CPU.hdl
+/**
+ * The Hack Central Processing unit (CPU).
+ * Parses the binary code in the instruction input and executes it according to the
+ * Hack machine language specification. In the case of a C-instruction, computes the
+ * function specified by the instruction. If the instruction specifies to read a memory
+ * value, the inM input is expected to contain this value. If the instruction specifies
+ * to write a value to the memory, sets the outM output to this value, sets the addressM
+ * output to the target address, and asserts the writeM output (when writeM = 0, any
+ * value may appear in outM).
+ * If the reset input is 0, computes the address of the next instruction and sets the
+ * pc output to that value. If the reset input is 1, sets pc to 0.
+ * Note: The outM and writeM outputs are combinational: they are affected by the
+ * instruction's execution during the current cycle. The addressM and pc outputs are
+ * clocked: although they are affected by the instruction's execution, they commit to
+ * their new values only in the next cycle.
+ */
+CHIP CPU {
+
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to re-start the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M? ho
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction 
+
+    PARTS:
+	//// Replace this comment with your code.
+
+    // 1st Mux
+    Mux16(a=instruction, b=aluout, sel=instruction[15], out=mux1out);
+
+    // A Register load
+    Not(in=instruction[15], out=loadAPart1);
+    And(a=instruction[15], b=instruction[5], out=loadAPart2);
+    Or(a=loadAPart1, b=loadAPart2, out=loadA);
+
+    // A Register
+    //Register(in=mux1out, load=loadA, out=outA, out[0..14]=addressM);
+    ARegister(in=mux1out, load=loadA, out=outA, out[0..14]=addressM);
+
+    // D Register load
+    And(a=instruction[15], b=instruction[4], out=loadD);
+
+    // D Register
+    //Register(in=aluout, load=loadD, out=outD);
+    DRegister(in=aluout, load=loadD, out=outD);
+
+    // 2nd Mux
+    Mux16(a=outA, b=inM, sel=instruction[12], out=mux2out);
+
+    ALU(x=outD, y=mux2out, zx=instruction[11], nx=instruction[10], zy=instruction[9], ny=instruction[8], f=instruction[7], no=instruction[6], out=aluout, zr=zr, ng=ng);
+
+    // outM
+    Not16(in=aluout, out=out1);
+    Not16(in=out1, out=outM);
+
+    // writeM
+    And(a=instruction[15], b=instruction[3], out=writeM);
+
+    // PC load
+    And(a=instruction[2], b=ng, out=and1);
+    And(a=instruction[1], b=zr, out=and2);
+    And(a=instruction[0], b=pos, out=and3);
+    Not(in=ng, out=notng);
+    Not(in=zr, out=notzr);
+    And(a=notng, b=notzr, out=pos);
+    Or(a=and1, b=and2, out=intermediateAnd);
+    Or(a=intermediateAnd, b=and3, out=loadPCPart2);
+
+    And(a=instruction[15], b=loadPCPart2, out=PCLoad);
+
+    // PC inc
+    Not(in=PCLoad, out=notPCLoad);
+    Not(in=reset, out=notReset);
+    And(a=notPCLoad, b=notReset, out=PCInc);
+
+    // PC
+    PC(in=outA, inc=PCInc, load=PCLoad, reset=reset, out[0..14]=pc);
+
+
+
+}

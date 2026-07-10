@@ -1,0 +1,35 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/1/DMux8Way.hdl
+/**
+ * 8-way demultiplexor:
+ * [a, b, c, d, e, f, g, h] = [in, 0,  0,  0,  0,  0,  0,  0] if sel = 000
+ *                            [0, in,  0,  0,  0,  0,  0,  0] if sel = 001
+ *                            [0,  0, in,  0,  0,  0,  0,  0] if sel = 010
+ *                            [0,  0,  0, in,  0,  0,  0,  0] if sel = 011
+ *                            [0,  0,  0,  0, in,  0,  0,  0] if sel = 100
+ *                            [0,  0,  0,  0,  0, in,  0,  0] if sel = 101
+ *                            [0,  0,  0,  0,  0,  0, in,  0] if sel = 110
+ *                            [0,  0,  0,  0,  0,  0,  0, in] if sel = 111
+ */
+CHIP DMux8Way {
+    IN in, sel[3];
+    OUT a, b, c, d, e, f, g, h;
+
+    PARTS:
+    //// Replace this comment with your code.
+    DMux4Way(in=in, sel=sel[1..2], a=firstgroup, b=secondgroup, c=thirdgroup, d=fourthgroup);
+
+    And(a=sel[2], b=sel[0], out=fourthsel);
+    DMux(in=fourthgroup, sel=fourthsel, a=g, b=h);
+
+    And(a=sel[2], b=sel[0], out=thirdsel);
+    DMux(in=thirdgroup, sel=thirdsel, a=e, b=f);
+
+    And(a=sel[1], b=sel[0], out=secondsel);
+    DMux(in=secondgroup, sel=secondsel, a=c, b=d);
+
+    DMux(in=firstgroup, sel=sel[0], a=a, b=b); 
+    
+}

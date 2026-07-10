@@ -1,0 +1,11 @@
+
+CHIP HalfAddermod {
+    IN a[16], b;    // 1-bit inputs
+    OUT sum,    // Right bit of a + b 
+        carry;  // Left bit of a + b
+
+    PARTS:
+    //// Replace this comment with your code.
+    And(a=a[15], b=b, out=carry);
+    Xor(a=a[15], b=b, out=sum);
+}
